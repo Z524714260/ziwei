@@ -234,6 +234,10 @@ input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-v
 .verdict.good { border-color: var(--lu); } .verdict.hard { border-color: var(--ji); }
 
 /* ---------- profiles ---------- */
+.auto-save { margin-top: 10px; }
+.backup-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.backup-row .btn { flex: 1 1 auto; }
+#backupMsg:empty { display: none; }
 .search { margin-bottom: 8px; }
 .profiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .profiles li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; border-radius: 6px; padding: 6px 8px; background: var(--panel-2); }
@@ -609,6 +613,7 @@ details.pal .body { padding-block: 0 12px; padding-inline: 5.6em 2px; }
           <button type="button" class="btn" id="saveBtn" data-i18n="save" disabled>保存档案</button>
           <button type="button" class="btn quiet" id="sample" data-i18n="sample">示例</button>
         </div>
+        <p class="hint" id="cloudNote" data-i18n="cloudNote" hidden></p>
       </form>
     </details>
 
@@ -620,6 +625,13 @@ details.pal .body { padding-block: 0 12px; padding-inline: 5.6em 2px; }
       <input type="text" id="profSearch" class="search" data-i18n-ph="searchPh" data-i18n-aria="searchAria" autocomplete="off">
       <ul class="profiles" id="profiles"></ul>
       <p class="hint" id="profEmpty" data-i18n="emptyProfiles"></p>
+      <label class="check auto-save"><input type="checkbox" id="autoSave"><span data-i18n="autoSave">每次排盘自动保存</span></label>
+      <div id="backupRow" hidden>
+        <div class="backup-row"><button type="button" class="btn" id="backupBtn" data-i18n="backup">导出备份</button><button type="button" class="btn" id="restoreBtn" data-i18n="restore">导入备份</button></div>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        <p class="hint" id="backupMsg" aria-live="polite"></p>
+      </div>
+      <p class="hint" data-i18n="localOnly"></p>
     </section>
   </aside>
 
@@ -1261,6 +1273,10 @@ P.zh = {
     dstAuto: '自动（中国 1986–1991）', dstNo: '未实行', dstYes: '实行中（减 1 小时）',
     go: '排盘', save: '保存档案', saved: '已保存', updated: '已更新', saveFail: '本机无法保存', sample: '示例',
     sampleName: '示例 · 张三',
+    cloudNote: '点"排盘"后，你填写的姓名、性别、出生时间和地点会保存下来，供站长查看。姓名可以不填。',
+    autoSave: '每次排盘自动保存', backup: '导出备份', restore: '导入备份', backupNone: '还没有档案可以备份。',
+    backupDone: ({ n }) => `已导出 ${n} 份档案，请妥善保管这个文件。`, restoreDone: ({ added, total }) => `导入完成：新增 ${added} 份，现有 ${total} 份档案。`,
+    restoreBad: '这不是本程序的备份文件。', localOnly: '档案只保存在这台设备上，其他访客看不到。换设备或清除浏览器数据之前，请先导出备份。',
     clients: '客户档案', searchPh: '搜索姓名或地点', searchAria: '搜索档案',
     emptyProfiles: '还没有档案。排盘后点"保存档案"，下次可一键调出。档案只保存在本机。',
     del: '删除', delConfirm: '确认删除', unnamed: '未命名',
@@ -2062,6 +2078,10 @@ P.en = {
     dstAuto: 'Auto (China 1986–1991)', dstNo: 'Not in effect', dstYes: 'In effect (subtract 1 hour)',
     go: 'Create chart', save: 'Save profile', saved: 'Saved', updated: 'Updated', saveFail: 'Cannot save on this device', sample: 'Sample',
     sampleName: 'Sample · John Doe',
+    cloudNote: 'When you create a chart, the name, gender, birth time and birthplace you enter are saved for the site owner to view. The name is optional.',
+    autoSave: 'Save every chart automatically', backup: 'Export backup', restore: 'Import backup', backupNone: 'There are no profiles to back up yet.',
+    backupDone: ({ n }) => `Profiles exported: ${n}. Keep this file somewhere safe.`, restoreDone: ({ added, total }) => `Import complete. New profiles: ${added}. Total: ${total}.`,
+    restoreBad: 'This is not a backup file from this app.', localOnly: 'Profiles are stored only on this device, and other visitors cannot see them. Export a backup before you change devices or clear your browser data.',
     clients: 'Client profiles', searchPh: 'Search by name or place', searchAria: 'Search profiles',
     emptyProfiles: 'No profiles yet. After creating a chart, click "Save profile" to open it again with one click next time. Profiles are stored only on this device.',
     del: 'Delete', delConfirm: 'Confirm delete', unnamed: 'Unnamed',
@@ -2897,6 +2917,10 @@ P.ar = {
     dstAuto: 'تلقائي (الصين 1986–1991)', dstNo: 'غير مطبَّق', dstYes: 'مطبَّق (طرح ساعة واحدة)',
     go: 'إعداد الخريطة', save: 'حفظ الملف', saved: 'تم الحفظ', updated: 'تم التحديث', saveFail: 'تعذّر الحفظ على هذا الجهاز', sample: 'مثال',
     sampleName: 'مثال · نور',
+    cloudNote: 'عند إعداد الخريطة، يُحفظ ما تُدخله من اسم وجنس ووقت الميلاد ومكانه ليطّلع عليه صاحب الموقع. الاسم اختياري.',
+    autoSave: 'حفظ كل خريطة تلقائيًا', backup: 'تصدير نسخة احتياطية', restore: 'استيراد نسخة احتياطية', backupNone: 'لا توجد ملفات عملاء لنسخها احتياطيًا بعد.',
+    backupDone: ({ n }) => `عدد ملفات العملاء المصدَّرة: ${n}. احتفظ بملف النسخة الاحتياطية في مكان آمن.`, restoreDone: ({ added, total }) => `اكتمل الاستيراد. ملفات العملاء الجديدة: ${added}. الإجمالي: ${total}.`,
+    restoreBad: 'هذا الملف ليس نسخة احتياطية صادرة عن هذا التطبيق.', localOnly: 'تُحفظ ملفات العملاء على هذا الجهاز فقط، ولا يمكن للزوار الآخرين رؤيتها. صدِّر نسخة احتياطية قبل تغيير الجهاز أو مسح بيانات المتصفح.',
     clients: 'ملفات العملاء', searchPh: 'البحث بالاسم أو المكان', searchAria: 'البحث في الملفات',
     emptyProfiles: 'لا توجد ملفات بعد. بعد إعداد الخريطة اضغط "حفظ الملف" لاستدعائها لاحقًا بنقرة واحدة. تُحفظ الملفات على هذا الجهاز فقط.',
     del: 'حذف', delConfirm: 'تأكيد الحذف', unnamed: 'بدون اسم',
@@ -4263,6 +4287,30 @@ P.LQ = {
   root.ZiweiBazi = { analyze, tenGod, PRESENT, CLASH, BRIDGE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Optional record keeping for the public website: each 排盘 is stored in the site owner's Supabase table.
+ * Active only when build.py was given cloud/config.json (window.__CLOUD__); the visitor sees a notice next to the button.
+ * The key in the page is the publishable one: row-level security lets it insert and nothing else (cloud/setup.sql). */
+(function (root) {
+  'use strict';
+  const cfg = root.__CLOUD__ && root.__SITE__ ? root.__CLOUD__ : null;
+  let last = '';
+  function submit(d) {
+    if (!cfg) return;
+    const row = { name: d.name || '', gender: d.gender, cal: d.cal, leap: !!d.leap, y: d.Y, m: d.M, d: d.D, t: d.t, place: d.place || '',
+      input: { loc: d.loc || null, lon: Number.isFinite(d.lon) ? d.lon : null, lonAuto: d.lonAuto !== false, tzSel: d.tzSel, zone: d.zone, tz: d.tz, tst: d.tst, dst: d.dst } };
+    const body = JSON.stringify(row);
+    if (body === last) return; // the same chart cast again
+    last = body;
+    fetch(cfg.url + '/rest/v1/records', { method: 'POST', keepalive: true, headers: { apikey: cfg.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body })
+      .then(r => { if (!r.ok) last = ''; }, () => { last = ''; }); // the chart itself never depends on this
+  }
+  // one record handed over by the owner's admin page (same origin), used once
+  function takeOpen() {
+    try { const v = localStorage.getItem('ziwei.open'); if (!v) return null; localStorage.removeItem('ziwei.open'); return JSON.parse(v); } catch (_) { return null; }
+  }
+  root.ZiweiCloud = { on: !!cfg, submit, takeOpen };
+})(window);
+
 (() => {
   'use strict';
   const BR = '子丑寅卯辰巳午未申酉戌亥';
@@ -4326,6 +4374,7 @@ P.LQ = {
   if (DESKTOP || window.__SITE__) { // printing works in the EXE and on your own website, not inside the Claude viewer
     $('printBtn').hidden = false;
     $('printBtn').addEventListener('click', () => printReport('full')); // the whole report, every section that has content
+    $('backupRow').hidden = false; // file downloads, likewise
   }
   if (DESKTOP) {
     setInterval(() => { fetch('/ping', { cache: 'no-store' }).catch(() => {}); }, 4000);
@@ -5007,7 +5056,13 @@ P.LQ = {
     if (window.matchMedia('(max-width: 980px)').matches && !opts.keepForm) $('formCard').open = false;
     return true;
   }
-  $('form').addEventListener('submit', run);
+  const CLOUD = window.ZiweiCloud;
+  $('cloudNote').hidden = !CLOUD.on;
+  $('form').addEventListener('submit', e => {
+    if (!run(e)) return;
+    CLOUD.submit(S.inp); // website with a record table only; the notice under the button says so
+    if ($('autoSave').checked) saveProfile();
+  });
   $('board').addEventListener('click', e => {
     const el = e.target.closest('.palace'); if (!el || !S) return;
     const i = +el.dataset.i; S.selIdx = S.selIdx === i ? null : i; renderBoard(false); renderDetail();
@@ -5062,10 +5117,11 @@ P.LQ = {
       <button type="button" class="prof-del ${pendingDel === p.id ? 'confirm' : ''}" data-del="${p.id}">${esc(t(pendingDel === p.id ? 'delConfirm' : 'del'))}</button></li>`).join('');
     fillHpProfiles();
   }
-  $('saveBtn').addEventListener('click', () => {
+  const sameBirth = (p, d) => p.name === d.name && p.Y === d.Y && p.M === d.M && p.D === d.D && p.t === d.t && p.cal === d.cal;
+  function saveProfile() {
     if (!S) return;
     const { errs, hh, mm, ...data } = S.inp;
-    const same = profiles.find(p => p.name === data.name && p.Y === data.Y && p.M === data.M && p.D === data.D && p.t === data.t && p.cal === data.cal);
+    const same = profiles.find(p => sameBirth(p, data));
     const id = same ? same.id : 'p' + Date.now().toString(36);
     profiles = [{ ...data, id, savedAt: Date.now() }, ...profiles.filter(p => p.id !== id)];
     S.profileId = id;
@@ -5073,6 +5129,54 @@ P.LQ = {
     renderProfiles();
     $('saveBtn').textContent = t(ok ? (same ? 'updated' : 'saved') : 'saveFail');
     setTimeout(() => { $('saveBtn').textContent = t('save'); }, 1600);
+  }
+  $('saveBtn').addEventListener('click', saveProfile);
+  // Auto-save is off until this device's owner turns it on, so visitors' browsers keep nothing unasked.
+  const AUTOKEY = 'ziwei.autosave';
+  $('autoSave').checked = store.get(AUTOKEY, false) === true;
+  $('autoSave').addEventListener('change', () => { store.set(AUTOKEY, $('autoSave').checked); });
+
+  // ---------- profile backup file ----------
+  const backupMsg = s => { $('backupMsg').textContent = s; };
+  const BACKUP_KIND = 'ziwei-profiles';
+  $('backupBtn').addEventListener('click', () => {
+    if (!profiles.length) { backupMsg(t('backupNone')); return; }
+    const d = new Date(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ kind: BACKUP_KIND, version: 1, exportedAt: d.toISOString(), profiles }, null, 1)], { type: 'application/json' }));
+    a.download = `ziwei-profiles-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    backupMsg(t('backupDone', { n: profiles.length }));
+  });
+  // A backup is a file from outside: keep only known fields with sane values.
+  function cleanProfile(p) {
+    if (!p || typeof p !== 'object') return null;
+    const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    if (!int(p.Y, 1900, 2100) || !int(p.M, 1, 12) || !int(p.D, 1, 31) || !/^\d{2}:\d{2}$/.test(p.t)) return null;
+    let loc = null;
+    try { if (p.loc && (LOC.resolve(p.loc, 'zh') || {}).path) loc = p.loc; } catch (_) { loc = null; }
+    return {
+      id: /^p[a-z0-9]{1,20}$/.test(p.id) ? p.id : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      savedAt: Number.isFinite(p.savedAt) ? p.savedAt : 0, name: str(p.name, 80), gender: p.gender === '女' ? '女' : '男', cal: p.cal === 'lunar' ? 'lunar' : 'solar', leap: !!p.leap,
+      Y: p.Y, M: p.M, D: p.D, t: p.t, loc, place: str(p.place, 120), lon: Number.isFinite(p.lon) ? p.lon : null, lonAuto: p.lonAuto !== false,
+      tzSel: str(p.tzSel, 10) || 'auto', zone: str(p.zone, 60) || null, tz: Number.isFinite(p.tz) ? p.tz : null, tst: p.tst !== false, dst: str(p.dst, 10) || 'auto',
+    };
+  }
+  $('restoreBtn').addEventListener('click', () => $('restoreFile').click());
+  $('restoreFile').addEventListener('change', async () => {
+    const f = $('restoreFile').files[0]; $('restoreFile').value = '';
+    if (!f) return;
+    let list;
+    try { const j = JSON.parse(await f.text()); list = j && j.kind === BACKUP_KIND && Array.isArray(j.profiles) ? j.profiles.map(cleanProfile).filter(Boolean) : null; } catch (_) { list = null; }
+    if (!list) { backupMsg(t('restoreBad')); return; }
+    let added = 0; const merged = [...profiles];
+    list.forEach(p => { // nothing here is deleted; for the same person the newer record wins
+      const i = merged.findIndex(q => q.id === p.id || sameBirth(q, p));
+      if (i < 0) { merged.push(p); added++; } else if (p.savedAt > (merged[i].savedAt || 0)) merged[i] = { ...p, id: merged[i].id };
+    });
+    merged.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    if (!store.set(PKEY, merged)) { backupMsg(t('saveFail')); return; }
+    profiles = merged; renderProfiles(); backupMsg(t('restoreDone', { added, total: profiles.length }));
   });
   $('profiles').addEventListener('click', e => {
     const del = e.target.closest('[data-del]');
@@ -5419,7 +5523,11 @@ P.LQ = {
   applyStatic();
   renderProfiles();
   setTab('chart');
-  const boot = () => { if (window.iztro) loadSample(); else showErr(t('errEngine')); };
+  const boot = () => {
+    if (!window.iztro) { showErr(t('errEngine')); return; }
+    const rec = cleanProfile(CLOUD.takeOpen()); // a record opened from the admin page
+    if (rec) { writeInput(rec); run(null); } else loadSample();
+  };
   if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
 })();
 
