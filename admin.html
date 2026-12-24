@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>排盘记录后台</title>
+<style>
+:root { --paper:#eceef3; --panel:#fbfbfd; --panel-2:#f3f4f8; --ink:#191d2b; --muted:#5a6276; --line:#d3d7e1; --accent:#3a3f8c; --accent-ink:#fff; --bad:#c42f29; }
+@media (prefers-color-scheme: dark) { :root { --paper:#0c0f1d; --panel:#141a2e; --panel-2:#1a2138; --ink:#e5e8f3; --muted:#9aa2bc; --line:#29314e; --accent:#a8b0ff; --accent-ink:#0c0f1d; --bad:#f2665c; } }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif; }
+main { max-width:1040px; margin:0 auto; padding:24px 16px 60px; }
+h1 { font-size:1.35rem; margin:0 0 14px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+.login { max-width:360px; margin:8vh auto 0; display:grid; gap:12px; }
+label { display:grid; gap:4px; color:var(--muted); font-size:.85rem; }
+input { font:inherit; color:var(--ink); background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:8px 10px; width:100%; }
+button { font:inherit; color:var(--ink); background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:7px 14px; cursor:pointer; white-space:nowrap; }
+button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+button.danger { background:var(--bad); color:#fff; border-color:var(--bad); }
+button:disabled { opacity:.5; cursor:default; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .bar input { flex:1 1 200px; width:auto; }
+.msg { color:var(--muted); min-height:1.6em; margin:0; } .msg.err { color:var(--bad); }
+ul { list-style:none; margin:0; padding:0; } li { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+.who { flex:1 1 260px; min-width:0; overflow-wrap:anywhere; } .who b { font-size:1rem; margin-inline-end:8px; } .who div { color:var(--muted); font-size:.86rem; }
+.acts { display:flex; gap:6px; } .acts button { padding:4px 10px; font-size:.86rem; }
+.more { display:block; margin:14px auto 0; }
+</style>
+</head>
+<body>
+<main>
+  <form class="card login" id="login">
+    <h1>排盘记录后台</h1>
+    <label>邮箱<input type="email" id="email" autocomplete="username" required></label>
+    <label>密码<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="primary" id="in">登录</button>
+    <p class="msg" id="lmsg" role="alert"></p>
+  </form>
+  <section id="app" hidden>
+    <h1>排盘记录 <span id="total"></span></h1>
+    <form class="bar" id="find"><input type="search" id="q" placeholder="搜索姓名或地点" aria-label="搜索姓名或地点"><button>搜索</button><button type="button" id="csv">导出表格</button><button type="button" id="out">退出登录</button></form>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="card"><ul id="list"></ul><button type="button" class="more" id="more" hidden>再显示一些</button></div>
+  </section>
+</main>
+<script>
+'use strict';
+const CFG = {"url": "https://efgggumenuqqyeyhhqkt.supabase.co", "key": "sb_publishable_AF-0HwpbyTWAFOEZkI0Q4w_Tp7NdcCM"}, PAGE = 50, $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const pad = n => String(n).padStart(2, '0');
+let ses = null, rows = [], armed = null;
+try { ses = JSON.parse(sessionStorage.getItem('ziwei.admin')); } catch (_) {}
+const keep = s => { ses = s && { a: s.access_token, r: s.refresh_token, x: Date.now() + (s.expires_in - 60) * 1000 }; try { ses ? sessionStorage.setItem('ziwei.admin', JSON.stringify(ses)) : sessionStorage.removeItem('ziwei.admin'); } catch (_) {} };
+const auth = (grant, body) => fetch(`${CFG.url}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function api(path, opt = {}) {
+  if (ses && Date.now() > ses.x) { const r = await auth('refresh_token', { refresh_token: ses.r }); keep(r.ok ? await r.json() : null); }
+  if (!ses) { show(false); $('lmsg').textContent = '登录已过期，请重新登录。'; throw new Error('expired'); }
+  const r = await fetch(`${CFG.url}/rest/v1/${path}`, { ...opt, headers: { apikey: CFG.key, Authorization: `Bearer ${ses.a}`, ...(opt.headers || {}) } });
+  if (r.status === 401) { keep(null); show(false); $('lmsg').textContent = '登录已过期，请重新登录。'; throw new Error('expired'); }
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r;
+}
+function show(on) { $('login').hidden = on; $('app').hidden = !on; if (!on) { rows = []; $('list').innerHTML = ''; } }
+const say = (s, bad) => { $('msg').textContent = s; $('msg').className = 'msg' + (bad ? ' err' : ''); };
+const fail = e => { if (e.message !== 'expired') say('没有读到数据，请检查网络后重试。' + (e.message.startsWith('HTTP') ? `（${e.message}）` : ''), true); };
+const birth = r => `${r.cal === 'lunar' ? '农历' : '公历'} ${r.y}-${pad(r.m)}-${pad(r.d)}${r.leap ? '（闰月）' : ''} ${r.t}`;
+const when = r => { const d = new Date(r.created_at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function filter() { const q = $('q').value.trim(); if (!q) return ''; const v = '"*' + q.replace(/[*%]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '*"'; return '&or=' + encodeURIComponent(`(name.ilike.${v},place.ilike.${v})`); }
+async function page(from, n) {
+  const last = from.length ? `&id=lt.${from[from.length - 1].id}` : ''; // keyset paging: new arrivals never shift a page
+  const r = await api(`records?select=*&order=id.desc&limit=${n}${last}${filter()}`, { headers: from.length ? {} : { Prefer: 'count=exact' } });
+  if (!from.length) $('total').textContent = `（${(r.headers.get('content-range') || '').split('/')[1] || 0} 条）`;
+  return r.json();
+}
+function draw(done) {
+  $('list').innerHTML = rows.map(r => `<li data-id="${Number(r.id)}"><div class="who"><b>${esc(r.name || '未填姓名')}</b>${esc(r.gender)}<div>${esc(birth(r))} · ${esc(r.place || '未填地点')}</div><div>查询时间 ${esc(when(r))}</div></div><div class="acts"><button type="button" data-a="open">打开命盘</button><button type="button" data-a="del" class="${armed === r.id ? 'danger' : ''}">${armed === r.id ? '确认删除' : '删除'}</button></div></li>`).join('');
+  if (done !== undefined) $('more').hidden = done;
+}
+async function load(reset) {
+  if (reset) rows = [];
+  say('正在读取…');
+  try { const got = await page(rows, PAGE); rows = rows.concat(got); draw(got.length < PAGE); say(rows.length ? '' : ($('q').value.trim() ? '没有符合的记录。' : '还没有记录。')); } catch (e) { fail(e); }
+}
+async function enter() {
+  try {
+    if (!(await (await api('admins?select=user_id')).json()).length) { keep(null); show(false); $('lmsg').textContent = '这个账号不是站长，不能查看记录。'; return; }
+    show(true); load(true);
+  } catch (e) { if (e.message !== 'expired') $('lmsg').textContent = '连接失败，请检查网络后重试。'; }
+}
+$('login').addEventListener('submit', async e => {
+  e.preventDefault(); $('in').disabled = true; $('lmsg').className = 'msg err'; $('lmsg').textContent = '';
+  try {
+    const r = await auth('password', { email: $('email').value.trim(), password: $('pw').value });
+    if (r.ok) { keep(await r.json()); $('pw').value = ''; await enter(); } else $('lmsg').textContent = r.status === 429 ? '尝试次数太多，请稍后再试。' : '邮箱或密码不对。';
+  } catch (_) { $('lmsg').textContent = '连接失败，请检查网络后重试。'; }
+  $('in').disabled = false;
+});
+$('find').addEventListener('submit', e => { e.preventDefault(); load(true); });
+$('more').addEventListener('click', () => load(false));
+$('out').addEventListener('click', () => { const a = ses && ses.a; keep(null); show(false); $('lmsg').textContent = ''; if (a) fetch(`${CFG.url}/auth/v1/logout`, { method: 'POST', headers: { apikey: CFG.key, Authorization: `Bearer ${a}` } }).catch(() => {}); });
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = +b.closest('li').dataset.id, r = rows.find(x => x.id === id); if (!r) return;
+  if (b.dataset.a === 'open') {
+    try { localStorage.setItem('ziwei.open', JSON.stringify({ ...(r.input || {}), name: r.name, gender: r.gender, cal: r.cal, leap: r.leap, Y: r.y, M: r.m, D: r.d, t: r.t, place: r.place })); } catch (_) { say('浏览器不允许保存数据，无法打开命盘。', true); return; }
+    window.open('./', '_blank', 'noopener'); return;
+  }
+  if (armed !== id) { armed = id; draw(); setTimeout(() => { if (armed === id) { armed = null; draw(); } }, 4000); return; }
+  armed = null;
+  try { await api(`records?id=eq.${id}`, { method: 'DELETE' }); rows = rows.filter(x => x.id !== id); draw(); say('已删除。'); } catch (er) { draw(); if (er.message !== 'expired') say('没有删除成功，请重试。', true); }
+});
+$('csv').addEventListener('click', async () => {
+  say('正在导出…');
+  try {
+    let all = [], got; do { got = await page(all, 1000); all = all.concat(got); } while (got.length === 1000);
+    const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; // a leading = would run as a formula in Excel
+    const csv = '\ufeff' + [['查询时间', '姓名', '性别', '历法', '出生日期', '闰月', '出生时间', '出生地点'], ...all.map(r => [when(r), r.name, r.gender, r.cal === 'lunar' ? '农历' : '公历', `${r.y}-${pad(r.m)}-${pad(r.d)}`, r.leap ? '是' : '', r.t, r.place])].map(x => x.map(cell).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '排盘记录.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    say(`已导出 ${all.length} 条记录。`);
+  } catch (e) { fail(e); }
+});
+if (ses) enter();
+</script>
+</body>
+</html>
