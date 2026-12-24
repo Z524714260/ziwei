@@ -4311,10 +4311,20 @@ P.LQ = {
     try { const v = localStorage.getItem('ziwei.open'); if (!v) return null; localStorage.removeItem('ziwei.open'); return JSON.parse(v); } catch (_) { return null; }
   }
   // notice.txt next to the page: the owner's own wording, plain text; empty or missing means the built-in one
-  function ownNotice() {
-    return fetch('notice.txt', { cache: 'no-cache' }).then(r => (r.ok ? r.text() : ''), () => '').then(s => s.replace(/\s+/g, ' ').trim().slice(0, 300));
-  }
-  root.ZiweiCloud = { on: !!cfg, submit, takeOpen, ownNotice };
+  const file = name => fetch(name, { cache: 'no-cache' }).then(r => (r.ok ? r.text() : ''), () => '');
+  const tidy = s => s.replace(/\s+/g, ' ').trim().slice(0, 300);
+  const ownNotice = () => file('notice.txt').then(tidy);
+  // texts.txt: other Chinese texts the owner can reword, one per line as 名称：内容
+  const TEXTS = { 标题: 'appName', 副标题: 'tagline', 档案说明: 'localOnly', 没有档案时: 'emptyProfiles' };
+  const ownTexts = () => file('texts.txt').then(s => {
+    const out = {};
+    s.replace(/^\ufeff/, '').split(/\r?\n/).forEach(l => {
+      const m = /^\s*([^：:]+?)\s*[：:](.*)$/.exec(l), v = m && tidy(m[2]);
+      if (v && Object.hasOwn(TEXTS, m[1])) out[TEXTS[m[1]]] = v;
+    });
+    return out;
+  });
+  root.ZiweiCloud = { on: !!cfg, submit, takeOpen, ownNotice, ownTexts };
 })(window);
 
 (() => {
@@ -5069,7 +5079,18 @@ P.LQ = {
     return true;
   }
   $('cloudNote').hidden = !CLOUD.on;
-  if (CLOUD.on) CLOUD.ownNotice().then(s => { ownNotice = s; renderCloudNote(); });
+  if (CLOUD.on) {
+    CLOUD.ownNotice().then(s => { ownNotice = s; renderCloudNote(); });
+    CLOUD.ownTexts().then(own => {
+      const ui = window.ZiweiPacks.zh.UI, changed = Object.keys(own).filter(k => ui[k] !== own[k]);
+      if (!changed.length) return;
+      Object.assign(ui, own);
+      if (lang !== 'zh') return;
+      document.querySelectorAll('[data-i18n]').forEach(el => { if (changed.includes(el.dataset.i18n)) el.textContent = t(el.dataset.i18n); });
+      document.title = t('appName');
+      if (S) renderReport(); // the report carries the title
+    });
+  }
   $('form').addEventListener('submit', e => {
     if (!run(e)) return;
     CLOUD.submit(S.inp); // website with a record table only; the notice under the button says so
