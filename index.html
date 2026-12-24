@@ -613,7 +613,7 @@ details.pal .body { padding-block: 0 12px; padding-inline: 5.6em 2px; }
           <button type="button" class="btn" id="saveBtn" data-i18n="save" disabled>保存档案</button>
           <button type="button" class="btn quiet" id="sample" data-i18n="sample">示例</button>
         </div>
-        <p class="hint" id="cloudNote" data-i18n="cloudNote" hidden></p>
+        <p class="hint" id="cloudNote" hidden></p>
       </form>
     </details>
 
@@ -4310,7 +4310,11 @@ P.LQ = {
   function takeOpen() {
     try { const v = localStorage.getItem('ziwei.open'); if (!v) return null; localStorage.removeItem('ziwei.open'); return JSON.parse(v); } catch (_) { return null; }
   }
-  root.ZiweiCloud = { on: !!cfg, submit, takeOpen };
+  // notice.txt next to the page: the owner's own wording, plain text; empty or missing means the built-in one
+  function ownNotice() {
+    return fetch('notice.txt', { cache: 'no-cache' }).then(r => (r.ok ? r.text() : ''), () => '').then(s => s.replace(/\s+/g, ' ').trim().slice(0, 300));
+  }
+  root.ZiweiCloud = { on: !!cfg, submit, takeOpen, ownNotice };
 })(window);
 
 (() => {
@@ -4534,7 +4538,13 @@ P.LQ = {
   }
   const placeLabel = inp => (inp.loc ? (LOC.resolve(inp.loc, lang) || {}).path : inp.place) || '—';
 
+  // The notice under the 排盘 button. The owner can reword the Chinese one in notice.txt; the built-in text is the fallback.
+  const CLOUD = window.ZiweiCloud;
+  let ownNotice = '';
+  function renderCloudNote() { $('cloudNote').textContent = (lang === 'zh' && ownNotice) || t('cloudNote'); }
+
   function applyStatic() {
+    renderCloudNote();
     const P = pack();
     const root = document.documentElement;
     root.lang = HTML_LANG[lang]; root.dir = P.dir;
@@ -5058,8 +5068,8 @@ P.LQ = {
     if (window.matchMedia('(max-width: 980px)').matches && !opts.keepForm) $('formCard').open = false;
     return true;
   }
-  const CLOUD = window.ZiweiCloud;
   $('cloudNote').hidden = !CLOUD.on;
+  if (CLOUD.on) CLOUD.ownNotice().then(s => { ownNotice = s; renderCloudNote(); });
   $('form').addEventListener('submit', e => {
     if (!run(e)) return;
     CLOUD.submit(S.inp); // website with a record table only; the notice under the button says so
