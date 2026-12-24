@@ -68,6 +68,12 @@ const say = (s, bad) => { $('msg').textContent = s; $('msg').className = 'msg' +
 const fail = e => { if (e.message !== 'expired') say('没有读到数据，请检查网络后重试。' + (e.message.startsWith('HTTP') ? `（${e.message}）` : ''), true); };
 const birth = r => `${r.cal === 'lunar' ? '农历' : '公历'} ${r.y}-${pad(r.m)}-${pad(r.d)}${r.leap ? '（闰月）' : ''} ${r.t}`;
 const when = r => { const d = new Date(r.created_at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['zh-CN'], { type: 'region' }) : null;
+function origin(r) { // country or region only; a browser time zone is the fallback
+  if (/^[A-Z]{2}$/.test(r.country || '')) { if (r.country === 'T1') return '匿名网络'; try { return regions ? regions.of(r.country) : r.country; } catch (_) { return r.country; } }
+  const z = r.input && r.input.btz; if (typeof z !== 'string') return '';
+  try { return new Intl.DateTimeFormat('zh-CN', { timeZone: z, timeZoneName: 'longGeneric' }).formatToParts(new Date()).find(p => p.type === 'timeZoneName').value + '（按时区推测）'; } catch (_) { return ''; }
+}
 function filter() { const q = $('q').value.trim(); if (!q) return ''; const v = '"*' + q.replace(/[*%]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '*"'; return '&or=' + encodeURIComponent(`(name.ilike.${v},place.ilike.${v})`); }
 async function page(from, n) {
   const last = from.length ? `&id=lt.${from[from.length - 1].id}` : ''; // keyset paging: new arrivals never shift a page
@@ -76,7 +82,7 @@ async function page(from, n) {
   return r.json();
 }
 function draw(done) {
-  $('list').innerHTML = rows.map(r => `<li data-id="${Number(r.id)}"><div class="who"><b>${esc(r.name || '未填姓名')}</b>${esc(r.gender)}<div>${esc(birth(r))} · ${esc(r.place || '未填地点')}</div><div>查询时间 ${esc(when(r))}</div></div><div class="acts"><button type="button" data-a="open">打开命盘</button><button type="button" data-a="del" class="${armed === r.id ? 'danger' : ''}">${armed === r.id ? '确认删除' : '删除'}</button></div></li>`).join('');
+  $('list').innerHTML = rows.map(r => `<li data-id="${Number(r.id)}"><div class="who"><b>${esc(r.name || '未填姓名')}</b>${esc(r.gender)}<div>${esc(birth(r))} · ${esc(r.place || '未填地点')}</div><div>查询时间 ${esc(when(r))}${origin(r) ? ' · 来自 ' + esc(origin(r)) : ''}</div></div><div class="acts"><button type="button" data-a="open">打开命盘</button><button type="button" data-a="del" class="${armed === r.id ? 'danger' : ''}">${armed === r.id ? '确认删除' : '删除'}</button></div></li>`).join('');
   if (done !== undefined) $('more').hidden = done;
 }
 async function load(reset) {
@@ -117,7 +123,7 @@ $('csv').addEventListener('click', async () => {
   try {
     let all = [], got; do { got = await page(all, 1000); all = all.concat(got); } while (got.length === 1000);
     const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; // a leading = would run as a formula in Excel
-    const csv = '\ufeff' + [['查询时间', '姓名', '性别', '历法', '出生日期', '闰月', '出生时间', '出生地点'], ...all.map(r => [when(r), r.name, r.gender, r.cal === 'lunar' ? '农历' : '公历', `${r.y}-${pad(r.m)}-${pad(r.d)}`, r.leap ? '是' : '', r.t, r.place])].map(x => x.map(cell).join(',')).join('\r\n');
+    const csv = '\ufeff' + [['查询时间', '姓名', '性别', '历法', '出生日期', '闰月', '出生时间', '出生地点', '来自'], ...all.map(r => [when(r), r.name, r.gender, r.cal === 'lunar' ? '农历' : '公历', `${r.y}-${pad(r.m)}-${pad(r.d)}`, r.leap ? '是' : '', r.t, r.place, origin(r)])].map(x => x.map(cell).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '排盘记录.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     say(`已导出 ${all.length} 条记录。`);
   } catch (e) { fail(e); }
