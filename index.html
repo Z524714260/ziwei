@@ -614,6 +614,7 @@ details.pal .body { padding-block: 0 12px; padding-inline: 5.6em 2px; }
           <button type="button" class="btn quiet" id="sample" data-i18n="sample">示例</button>
         </div>
         <p class="hint" id="cloudNote" hidden></p>
+        <button type="button" class="btn quiet" id="ownerStop" data-i18n="ownerStop" hidden></button>
       </form>
     </details>
 
@@ -1276,7 +1277,7 @@ P.zh = {
     go: '排盘', save: '保存档案', saved: '已保存', updated: '已更新', saveFail: '本机无法保存', sample: '示例',
     sampleName: '示例 · 张三',
     hpCloudNote: '点"开始合盘"后，双方的资料和你上网所在的国家或地区会保存下来，供站长查看。姓名可以不填。',
-    cloudNote: '点"排盘"后，你填写的姓名、性别、出生时间和地点，以及你上网所在的国家或地区，会保存下来，供站长查看。姓名可以不填。',
+    ownerNote: '站长模式：在这个浏览器里排的盘会保存到后台。', ownerStop: '停止保存',
     autoSave: '每次排盘自动保存', backup: '导出备份', restore: '导入备份', backupNone: '还没有档案可以备份。',
     backupDone: ({ n }) => `已导出 ${n} 份档案，请妥善保管这个文件。`, restoreDone: ({ added, total }) => `导入完成：新增 ${added} 份，现有 ${total} 份档案。`,
     restoreBad: '这不是本程序的备份文件。', localOnly: '档案只保存在这台设备上，其他访客看不到。换设备或清除浏览器数据之前，请先导出备份。',
@@ -2082,7 +2083,7 @@ P.en = {
     go: 'Create chart', save: 'Save profile', saved: 'Saved', updated: 'Updated', saveFail: 'Cannot save on this device', sample: 'Sample',
     sampleName: 'Sample · John Doe',
     hpCloudNote: 'When you start the comparison, both people\'s details and the country or region you are connecting from are saved for the site owner to view. Names are optional.',
-    cloudNote: 'When you create a chart, the name, gender, birth time and birthplace you enter, and the country or region you are connecting from, are saved for the site owner to view. The name is optional.',
+    ownerNote: 'Owner mode: charts created in this browser are saved to your records.', ownerStop: 'Stop saving',
     autoSave: 'Save every chart automatically', backup: 'Export backup', restore: 'Import backup', backupNone: 'There are no profiles to back up yet.',
     backupDone: ({ n }) => `Profiles exported: ${n}. Keep this file somewhere safe.`, restoreDone: ({ added, total }) => `Import complete. New profiles: ${added}. Total: ${total}.`,
     restoreBad: 'This is not a backup file from this app.', localOnly: 'Profiles are stored only on this device, and other visitors cannot see them. Export a backup before you change devices or clear your browser data.',
@@ -2922,7 +2923,7 @@ P.ar = {
     go: 'إعداد الخريطة', save: 'حفظ الملف', saved: 'تم الحفظ', updated: 'تم التحديث', saveFail: 'تعذّر الحفظ على هذا الجهاز', sample: 'مثال',
     sampleName: 'مثال · نور',
     hpCloudNote: 'عند بدء المقارنة، تُحفظ بيانات الشخصين والدولة أو المنطقة التي تتصل منها، ليطّلع عليها صاحب الموقع. كتابة الاسمين اختيارية.',
-    cloudNote: 'عند إعداد الخريطة، يُحفظ ما تُدخله من الاسم والجنس ووقت الميلاد ومكانه، وكذلك الدولة أو المنطقة التي تتصل منها، ليطّلع صاحب الموقع على ذلك. الاسم اختياري.',
+    ownerNote: 'وضع صاحب الموقع: تُحفظ في سجلاتك الخرائط التي تُعدّها في هذا المتصفح.', ownerStop: 'إيقاف الحفظ',
     autoSave: 'حفظ كل خريطة تلقائيًا', backup: 'تصدير نسخة احتياطية', restore: 'استيراد نسخة احتياطية', backupNone: 'لا توجد ملفات عملاء لنسخها احتياطيًا بعد.',
     backupDone: ({ n }) => `عدد ملفات العملاء المصدَّرة: ${n}. احتفظ بملف النسخة الاحتياطية في مكان آمن.`, restoreDone: ({ added, total }) => `اكتمل الاستيراد. ملفات العملاء الجديدة: ${added}. الإجمالي: ${total}.`,
     restoreBad: 'هذا الملف ليس نسخة احتياطية صادرة عن هذا التطبيق.', localOnly: 'تُحفظ ملفات العملاء على هذا الجهاز فقط، ولا يمكن للزوار الآخرين رؤيتها. صدِّر نسخة احتياطية قبل تغيير الجهاز أو مسح بيانات المتصفح.',
@@ -4292,8 +4293,10 @@ P.LQ = {
   root.ZiweiBazi = { analyze, tenGod, PRESENT, CLASH, BRIDGE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* Optional record keeping for the public website: each 排盘 is stored in the site owner's Supabase table.
- * Active only when build.py was given cloud/config.json (window.__CLOUD__); the visitor sees a notice next to the button.
+/* Optional record keeping for the public website, in the site owner's Supabase table:
+ *  - 排盘: only in a browser where the owner has logged in to admin.html (owner mode). Visitors' charts are never sent.
+ *  - 合盘: every completed comparison; the notice under its button says so.
+ * Active only when build.py was given cloud/config.json (window.__CLOUD__).
  * The key in the page is the publishable one: row-level security lets it insert and nothing else (cloud/setup.sql). */
 (function (root) {
   'use strict';
@@ -4313,25 +4316,31 @@ P.LQ = {
     fetch(cfg.url + '/rest/v1/records', { method: 'POST', keepalive: true, headers: { apikey: cfg.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body })
       .then(r => { if (!r.ok) last = ''; }, () => { last = ''; }); // the chart itself never depends on this
   }
+  // Owner mode is a flag set by admin.html at login and cleared at logout. It grants nothing; it only turns on saving here.
+  const OWNER = 'ziwei.owner';
+  function owner() { try { return !!cfg && localStorage.getItem(OWNER) === '1'; } catch (_) { return false; } }
+  function stopOwner() { try { localStorage.removeItem(OWNER); } catch (_) { /* nothing stored */ } }
   // one record handed over by the owner's admin page (same origin), used once
   function takeOpen() {
     try { const v = localStorage.getItem('ziwei.open'); if (!v) return null; localStorage.removeItem('ziwei.open'); return JSON.parse(v); } catch (_) { return null; }
   }
-  // notice.txt next to the page: the owner's own wording, plain text; empty or missing means the built-in one
+  // notice.txt next to the page: a line under the 排盘 button for Chinese visitors, plain text; empty or missing shows nothing
   const file = name => fetch(name, { cache: 'no-cache' }).then(r => (r.ok ? r.text() : ''), () => '');
   const tidy = s => s.replace(/\s+/g, ' ').trim().slice(0, 300);
   const ownNotice = () => file('notice.txt').then(tidy);
   // texts.txt: other Chinese texts the owner can reword, one per line as 名称：内容
-  const TEXTS = { 标题: 'appName', 副标题: 'tagline', 档案说明: 'localOnly', 没有档案时: 'emptyProfiles' };
+  const TEXTS = { 标题: 'appName', 副标题: 'tagline', 档案说明: 'localOnly', 没有档案时: 'emptyProfiles', 合盘提示: 'hpCloudNote' };
+  // Comparisons are stored, so a reworded notice counts only if it still says so; otherwise the built-in one stays.
+  const saysSaved = v => /保存|留存/.test(v) && !/(不|没|没有|无)(会|被|予)?(保存|留存)/.test(v);
   const ownTexts = () => file('texts.txt').then(s => {
     const out = {};
     s.replace(/^\ufeff/, '').split(/\r?\n/).forEach(l => {
       const m = /^\s*([^：:]+?)\s*[：:](.*)$/.exec(l), v = m && tidy(m[2]);
-      if (v && Object.hasOwn(TEXTS, m[1])) out[TEXTS[m[1]]] = v;
+      if (v && Object.hasOwn(TEXTS, m[1]) && (TEXTS[m[1]] !== 'hpCloudNote' || saysSaved(v))) out[TEXTS[m[1]]] = v;
     });
     return out;
   });
-  root.ZiweiCloud = { on: !!cfg, submit, takeOpen, ownNotice, ownTexts };
+  root.ZiweiCloud = { on: !!cfg, submit, owner, stopOwner, takeOpen, ownNotice, ownTexts };
 })(window);
 
 (() => {
@@ -4555,10 +4564,15 @@ P.LQ = {
   }
   const placeLabel = inp => (inp.loc ? (LOC.resolve(inp.loc, lang) || {}).path : inp.place) || '—';
 
-  // The notice under the 排盘 button. The owner can reword the Chinese one in notice.txt; the built-in text is the fallback.
+  // Under the 排盘 button: in owner mode, that charts are being saved; otherwise the owner's own line from notice.txt.
   const CLOUD = window.ZiweiCloud;
   let ownNotice = '';
-  function renderCloudNote() { $('cloudNote').textContent = (lang === 'zh' && ownNotice) || t('cloudNote'); }
+  function renderCloudNote() {
+    const own = CLOUD.owner(), s = own ? t('ownerNote') : lang === 'zh' ? ownNotice : '';
+    $('cloudNote').textContent = s; $('cloudNote').hidden = !s; $('ownerStop').hidden = !own;
+  }
+  $('ownerStop').addEventListener('click', () => { CLOUD.stopOwner(); renderCloudNote(); });
+  window.addEventListener('storage', e => { if (e.key === 'ziwei.owner') renderCloudNote(); }); // logged in or out in another tab
 
   function applyStatic() {
     renderCloudNote();
@@ -5085,7 +5099,7 @@ P.LQ = {
     if (window.matchMedia('(max-width: 980px)').matches && !opts.keepForm) $('formCard').open = false;
     return true;
   }
-  $('cloudNote').hidden = $('hpCloudNote').hidden = !CLOUD.on;
+  $('hpCloudNote').hidden = !CLOUD.on;
   if (CLOUD.on) {
     CLOUD.ownNotice().then(s => { ownNotice = s; renderCloudNote(); });
     CLOUD.ownTexts().then(own => {
@@ -5100,7 +5114,7 @@ P.LQ = {
   }
   $('form').addEventListener('submit', e => {
     if (!run(e)) return;
-    CLOUD.submit(S.inp); // website with a record table only; the notice under the button says so
+    if (CLOUD.owner()) CLOUD.submit(S.inp); // the owner's own charts only; the line under the button says so
     if ($('autoSave').checked) saveProfile();
   });
   $('board').addEventListener('click', e => {

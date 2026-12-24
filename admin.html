@@ -41,6 +41,7 @@ ul { list-style:none; margin:0; padding:0; } li { display:flex; flex-wrap:wrap; 
   </form>
   <section id="app" hidden>
     <h1>排盘记录 <span id="total"></span></h1>
+    <p class="msg">在这个浏览器里排的盘会保存到这里，退出登录后停止。访客排盘不保存，访客合盘会保存。</p>
     <form class="bar" id="find"><input type="search" id="q" placeholder="搜索姓名或地点" aria-label="搜索姓名或地点"><button>搜索</button><button type="button" id="csv">导出表格</button><button type="button" id="out">退出登录</button></form>
     <p class="msg" id="msg" role="status"></p>
     <div class="card"><ul id="list"></ul><button type="button" class="more" id="more" hidden>再显示一些</button></div>
@@ -95,6 +96,7 @@ async function load(reset) {
 async function enter() {
   try {
     if (!(await (await api('admins?select=user_id')).json()).length) { keep(null); show(false); $('lmsg').textContent = '这个账号不是站长，不能查看记录。'; return; }
+    try { localStorage.setItem('ziwei.owner', '1'); } catch (_) { /* then only the records page works */ }
     show(true); load(true);
   } catch (e) { if (e.message !== 'expired') $('lmsg').textContent = '连接失败，请检查网络后重试。'; }
 }
@@ -108,7 +110,7 @@ $('login').addEventListener('submit', async e => {
 });
 $('find').addEventListener('submit', e => { e.preventDefault(); load(true); });
 $('more').addEventListener('click', () => load(false));
-$('out').addEventListener('click', () => { const a = ses && ses.a; keep(null); show(false); $('lmsg').textContent = ''; if (a) fetch(`${CFG.url}/auth/v1/logout`, { method: 'POST', headers: { apikey: CFG.key, Authorization: `Bearer ${a}` } }).catch(() => {}); });
+$('out').addEventListener('click', () => { const a = ses && ses.a; try { localStorage.removeItem('ziwei.owner'); } catch (_) { /* nothing stored */ } keep(null); show(false); $('lmsg').textContent = ''; if (a) fetch(`${CFG.url}/auth/v1/logout`, { method: 'POST', headers: { apikey: CFG.key, Authorization: `Bearer ${a}` } }).catch(() => {}); });
 $('list').addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const id = +b.closest('li').dataset.id, r = rows.find(x => x.id === id); if (!r) return;
