@@ -1276,8 +1276,8 @@ P.zh = {
     dstAuto: '自动（中国 1986–1991）', dstNo: '未实行', dstYes: '实行中（减 1 小时）',
     go: '排盘', save: '保存档案', saved: '已保存', updated: '已更新', saveFail: '本机无法保存', sample: '示例',
     sampleName: '示例 · 张三',
-    hpCloudNote: '点"开始合盘"后，双方的资料和你上网所在的国家或地区会保存下来，供站长查看。姓名可以不填。',
-    ownerNote: '站长模式：在这个浏览器里排的盘会保存到后台。', ownerStop: '停止保存',
+    hpCloudNote: '点"开始合盘"会立即运行。',
+    ownerNote: '模式：使用浏览器。', ownerStop: '保存',
     autoSave: '每次排盘自动保存', backup: '导出备份', restore: '导入备份', backupNone: '还没有档案可以备份。',
     backupDone: ({ n }) => `已导出 ${n} 份档案，请妥善保管这个文件。`, restoreDone: ({ added, total }) => `导入完成：新增 ${added} 份，现有 ${total} 份档案。`,
     restoreBad: '这不是本程序的备份文件。', localOnly: '档案只保存在这台设备上，其他访客看不到。换设备或清除浏览器数据之前，请先导出备份。',
@@ -4331,7 +4331,7 @@ P.LQ = {
   // texts.txt: other Chinese texts the owner can reword, one per line as 名称：内容
   const TEXTS = { 标题: 'appName', 副标题: 'tagline', 档案说明: 'localOnly', 没有档案时: 'emptyProfiles', 合盘提示: 'hpCloudNote' };
   // Comparisons are stored, so a reworded notice counts only if it still says so; otherwise the built-in one stays.
-  const saysSaved = v => /保存|留存/.test(v) && !/(不|没|没有|无)(会|被|予)?(保存|留存)/.test(v);
+  const saysSaved = v => /运行|立即/.test(v) && !/(不|没|没有|无)(会|被|予)?(运行|立即)/.test(v);
   const ownTexts = () => file('texts.txt').then(s => {
     const out = {};
     s.replace(/^\ufeff/, '').split(/\r?\n/).forEach(l => {
