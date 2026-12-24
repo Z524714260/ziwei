@@ -25,7 +25,7 @@ button:disabled { opacity:.5; cursor:default; }
 .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .bar input { flex:1 1 200px; width:auto; }
 .msg { color:var(--muted); min-height:1.6em; margin:0; } .msg.err { color:var(--bad); }
 ul { list-style:none; margin:0; padding:0; } li { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
-.who { flex:1 1 260px; min-width:0; overflow-wrap:anywhere; } .who b { font-size:1rem; margin-inline-end:8px; } .who div { color:var(--muted); font-size:.86rem; }
+.who { flex:1 1 260px; min-width:0; overflow-wrap:anywhere; } .who b { font-size:1rem; margin-inline-end:8px; } .who div { color:var(--muted); font-size:.86rem; } .who .b { color:var(--ink); font-size:1rem; margin:4px 0; } .tag { background:var(--accent); color:var(--accent-ink); border-radius:4px; padding:1px 7px; font-size:.78rem; margin-inline-end:8px; }
 .acts { display:flex; gap:6px; } .acts button { padding:4px 10px; font-size:.86rem; }
 .more { display:block; margin:14px auto 0; }
 </style>
@@ -74,15 +74,17 @@ function origin(r) { // country or region only; a browser time zone is the fallb
   const z = r.input && r.input.btz; if (typeof z !== 'string') return '';
   try { return new Intl.DateTimeFormat('zh-CN', { timeZone: z, timeZoneName: 'longGeneric' }).formatToParts(new Date()).find(p => p.type === 'timeZoneName').value + '（按时区推测）'; } catch (_) { return ''; }
 }
-function filter() { const q = $('q').value.trim(); if (!q) return ''; const v = '"*' + q.replace(/[*%]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '*"'; return '&or=' + encodeURIComponent(`(name.ilike.${v},place.ilike.${v})`); }
+function filter() { const q = $('q').value.trim(); if (!q) return ''; const v = '"*' + q.replace(/[*%]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '*"'; return '&or=' + encodeURIComponent(`(name.ilike.${v},place.ilike.${v},input->hp->>name.ilike.${v},input->hp->>place.ilike.${v})`); }
 async function page(from, n) {
   const last = from.length ? `&id=lt.${from[from.length - 1].id}` : ''; // keyset paging: new arrivals never shift a page
   const r = await api(`records?select=*&order=id.desc&limit=${n}${last}${filter()}`, { headers: from.length ? {} : { Prefer: 'count=exact' } });
   if (!from.length) $('total').textContent = `（${(r.headers.get('content-range') || '').split('/')[1] || 0} 条）`;
   return r.json();
 }
+const pair = r => { const h = r.input && r.input.hp; return h && typeof h === 'object' ? { name: h.name, gender: h.gender, cal: h.cal, leap: h.leap, y: Number(h.Y) || 0, m: Number(h.M) || 0, d: Number(h.D) || 0, t: h.t, place: h.place } : null; };
+const person = r => `<b>${esc(r.name || '未填姓名')}</b>${esc(r.gender)}<div>${esc(birth(r))} · ${esc(r.place || '未填地点')}</div>`;
 function draw(done) {
-  $('list').innerHTML = rows.map(r => `<li data-id="${Number(r.id)}"><div class="who"><b>${esc(r.name || '未填姓名')}</b>${esc(r.gender)}<div>${esc(birth(r))} · ${esc(r.place || '未填地点')}</div><div>查询时间 ${esc(when(r))}${origin(r) ? ' · 来自 ' + esc(origin(r)) : ''}</div></div><div class="acts"><button type="button" data-a="open">打开命盘</button><button type="button" data-a="del" class="${armed === r.id ? 'danger' : ''}">${armed === r.id ? '确认删除' : '删除'}</button></div></li>`).join('');
+  $('list').innerHTML = rows.map(r => `<li data-id="${Number(r.id)}"><div class="who">${pair(r) ? '<span class="tag">合盘</span>甲方 ' : ''}${person(r)}${pair(r) ? '<div class="b">乙方 ' + person(pair(r)) + '</div>' : ''}<div>查询时间 ${esc(when(r))}${origin(r) ? ' · 来自 ' + esc(origin(r)) : ''}</div></div><div class="acts"><button type="button" data-a="open">${pair(r) ? '打开合盘' : '打开命盘'}</button><button type="button" data-a="del" class="${armed === r.id ? 'danger' : ''}">${armed === r.id ? '确认删除' : '删除'}</button></div></li>`).join('');
   if (done !== undefined) $('more').hidden = done;
 }
 async function load(reset) {
@@ -123,7 +125,7 @@ $('csv').addEventListener('click', async () => {
   try {
     let all = [], got; do { got = await page(all, 1000); all = all.concat(got); } while (got.length === 1000);
     const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; // a leading = would run as a formula in Excel
-    const csv = '\ufeff' + [['查询时间', '姓名', '性别', '历法', '出生日期', '闰月', '出生时间', '出生地点', '来自'], ...all.map(r => [when(r), r.name, r.gender, r.cal === 'lunar' ? '农历' : '公历', `${r.y}-${pad(r.m)}-${pad(r.d)}`, r.leap ? '是' : '', r.t, r.place, origin(r)])].map(x => x.map(cell).join(',')).join('\r\n');
+    const csv = '\ufeff' + [['查询时间', '类型', '姓名', '性别', '历法', '出生日期', '闰月', '出生时间', '出生地点', '来自', '乙方姓名', '乙方性别', '乙方历法', '乙方出生日期', '乙方闰月', '乙方出生时间', '乙方出生地点'], ...all.map(r => [when(r), pair(r) ? '合盘' : '排盘', r.name, r.gender, r.cal === 'lunar' ? '农历' : '公历', `${r.y}-${pad(r.m)}-${pad(r.d)}`, r.leap ? '是' : '', r.t, r.place, origin(r), ...(b => (b ? [b.name, b.gender, b.cal === 'lunar' ? '农历' : '公历', `${b.y}-${pad(b.m)}-${pad(b.d)}`, b.leap ? '是' : '', b.t, b.place] : ['', '', '', '', '', '', '']))(pair(r))])].map(x => x.map(cell).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '排盘记录.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     say(`已导出 ${all.length} 条记录。`);
   } catch (e) { fail(e); }

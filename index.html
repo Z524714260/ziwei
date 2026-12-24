@@ -768,6 +768,7 @@ details.pal .body { padding-block: 0 12px; padding-inline: 5.6em 2px; }
             </div>
             <div class="err" id="hpErr" hidden role="alert"></div>
             <div class="actions"><button type="submit" class="btn primary" id="hpGo" data-i18n="hpGo">开始合盘</button></div>
+            <p class="hint" id="hpCloudNote" data-i18n="hpCloudNote" hidden></p>
           </form>
         </div>
       </section>
@@ -1274,6 +1275,7 @@ P.zh = {
     dstAuto: '自动（中国 1986–1991）', dstNo: '未实行', dstYes: '实行中（减 1 小时）',
     go: '排盘', save: '保存档案', saved: '已保存', updated: '已更新', saveFail: '本机无法保存', sample: '示例',
     sampleName: '示例 · 张三',
+    hpCloudNote: '点"开始合盘"后，双方的资料和你上网所在的国家或地区会保存下来，供站长查看。姓名可以不填。',
     cloudNote: '点"排盘"后，你填写的姓名、性别、出生时间和地点，以及你上网所在的国家或地区，会保存下来，供站长查看。姓名可以不填。',
     autoSave: '每次排盘自动保存', backup: '导出备份', restore: '导入备份', backupNone: '还没有档案可以备份。',
     backupDone: ({ n }) => `已导出 ${n} 份档案，请妥善保管这个文件。`, restoreDone: ({ added, total }) => `导入完成：新增 ${added} 份，现有 ${total} 份档案。`,
@@ -2079,6 +2081,7 @@ P.en = {
     dstAuto: 'Auto (China 1986–1991)', dstNo: 'Not in effect', dstYes: 'In effect (subtract 1 hour)',
     go: 'Create chart', save: 'Save profile', saved: 'Saved', updated: 'Updated', saveFail: 'Cannot save on this device', sample: 'Sample',
     sampleName: 'Sample · John Doe',
+    hpCloudNote: 'When you start the comparison, both people\'s details and the country or region you are connecting from are saved for the site owner to view. Names are optional.',
     cloudNote: 'When you create a chart, the name, gender, birth time and birthplace you enter, and the country or region you are connecting from, are saved for the site owner to view. The name is optional.',
     autoSave: 'Save every chart automatically', backup: 'Export backup', restore: 'Import backup', backupNone: 'There are no profiles to back up yet.',
     backupDone: ({ n }) => `Profiles exported: ${n}. Keep this file somewhere safe.`, restoreDone: ({ added, total }) => `Import complete. New profiles: ${added}. Total: ${total}.`,
@@ -2918,6 +2921,7 @@ P.ar = {
     dstAuto: 'تلقائي (الصين 1986–1991)', dstNo: 'غير مطبَّق', dstYes: 'مطبَّق (طرح ساعة واحدة)',
     go: 'إعداد الخريطة', save: 'حفظ الملف', saved: 'تم الحفظ', updated: 'تم التحديث', saveFail: 'تعذّر الحفظ على هذا الجهاز', sample: 'مثال',
     sampleName: 'مثال · نور',
+    hpCloudNote: 'عند بدء المقارنة، تُحفظ بيانات الشخصين والدولة أو المنطقة التي تتصل منها، ليطّلع عليها صاحب الموقع. كتابة الاسمين اختيارية.',
     cloudNote: 'عند إعداد الخريطة، يُحفظ ما تُدخله من الاسم والجنس ووقت الميلاد ومكانه، وكذلك الدولة أو المنطقة التي تتصل منها، ليطّلع صاحب الموقع على ذلك. الاسم اختياري.',
     autoSave: 'حفظ كل خريطة تلقائيًا', backup: 'تصدير نسخة احتياطية', restore: 'استيراد نسخة احتياطية', backupNone: 'لا توجد ملفات عملاء لنسخها احتياطيًا بعد.',
     backupDone: ({ n }) => `عدد ملفات العملاء المصدَّرة: ${n}. احتفظ بملف النسخة الاحتياطية في مكان آمن.`, restoreDone: ({ added, total }) => `اكتمل الاستيراد. ملفات العملاء الجديدة: ${added}. الإجمالي: ${total}.`,
@@ -4295,11 +4299,14 @@ P.LQ = {
   'use strict';
   const cfg = root.__CLOUD__ && root.__SITE__ ? root.__CLOUD__ : null;
   let last = '';
-  function submit(d) {
+  const rest = (d, btz) => ({ loc: d.loc || null, lon: Number.isFinite(d.lon) ? d.lon : null, lonAuto: d.lonAuto !== false, tzSel: d.tzSel, zone: d.zone, tz: d.tz, tst: d.tst, dst: d.dst, btz });
+  // d: the chart on the left; b: 乙方 when two charts are compared (kept inside `input`, so the table needs no extra columns)
+  function submit(d, b) {
     if (!cfg) return;
     let btz; try { btz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { btz = undefined; } // dropped by the database when it knows the country
     const row = { name: d.name || '', gender: d.gender, cal: d.cal, leap: !!d.leap, y: d.Y, m: d.M, d: d.D, t: d.t, place: d.place || '',
-      input: { loc: d.loc || null, lon: Number.isFinite(d.lon) ? d.lon : null, lonAuto: d.lonAuto !== false, tzSel: d.tzSel, zone: d.zone, tz: d.tz, tst: d.tst, dst: d.dst, btz } };
+      input: rest(d, btz) };
+    if (b) row.input.hp = { name: b.name || '', gender: b.gender, cal: b.cal, leap: !!b.leap, Y: b.Y, M: b.M, D: b.D, t: b.t, place: (b.place || '').slice(0, 120), ...rest(b) };
     const body = JSON.stringify(row);
     if (body === last) return; // the same chart cast again
     last = body;
@@ -5078,7 +5085,7 @@ P.LQ = {
     if (window.matchMedia('(max-width: 980px)').matches && !opts.keepForm) $('formCard').open = false;
     return true;
   }
-  $('cloudNote').hidden = !CLOUD.on;
+  $('cloudNote').hidden = $('hpCloudNote').hidden = !CLOUD.on;
   if (CLOUD.on) {
     CLOUD.ownNotice().then(s => { ownNotice = s; renderCloudNote(); });
     CLOUD.ownTexts().then(own => {
@@ -5341,7 +5348,9 @@ P.LQ = {
   document.querySelectorAll('input[name=hpcal]').forEach(r => r.addEventListener('change', () => fillMD('hpcal-l', 'hpM', 'hpD', 'hpLeapWrap')));
   $('hpProf').addEventListener('change', () => {
     const p = profiles.find(x => x.id === $('hpProf').value);
-    if (!p) { hpFromProf = null; return; }
+    if (p) hpFill(p); else hpFromProf = null;
+  });
+  function hpFill(p) {
     $('hpName').value = p.name || '';
     $(p.gender === '女' ? 'hpg-f' : 'hpg-m').checked = true;
     $(p.cal === 'lunar' ? 'hpcal-l' : 'hpcal-s').checked = true; fillMD('hpcal-l', 'hpM', 'hpD', 'hpLeapWrap');
@@ -5349,7 +5358,7 @@ P.LQ = {
     hpSel = LOC.resolve(p.loc, lang) ? p.loc : null;
     hpIn.value = hpSel ? LOC.resolve(hpSel, lang).path : (p.place || '');
     hpFromProf = p; hpPlaceHint();
-  });
+  }
   // editing any field after loading a profile turns it into manual input
   $('hpForm').addEventListener('input', e => { if (e.target.id !== 'hpProf' && hpFromProf) { hpFromProf = null; $('hpProf').value = ''; } });
 
@@ -5417,6 +5426,9 @@ P.LQ = {
   function hpShowErr(msg) { $('hpErr').textContent = msg; $('hpErr').hidden = false; return false; }
   $('hpForm').addEventListener('submit', e => {
     e.preventDefault();
+    if (hpRun()) CLOUD.submit(S.inp, hpB.inp); // the notice under the button says so
+  });
+  function hpRun() {
     $('hpErr').hidden = true;
     if (!window.iztro) return hpShowErr(t('errEngine'));
     if (!S) return hpShowErr(t('hpNeedA'));
@@ -5428,7 +5440,8 @@ P.LQ = {
     hpB = { inp, res };
     renderHp();
     $('hpResult').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  });
+    return true;
+  }
 
   const personLine = (inp, res) => t('hpPerson', { name: inp.name || t('unnamed'), gender: N.gender(inp.gender, lang), time: res.clock, place: placeLabel(inp) === '—' ? '' : placeLabel(inp) });
   function hpWho() {
@@ -5558,8 +5571,11 @@ P.LQ = {
   setTab('chart');
   const boot = () => {
     if (!window.iztro) { showErr(t('errEngine')); return; }
-    const rec = cleanProfile(CLOUD.takeOpen()); // a record opened from the admin page
-    if (rec) { writeInput(rec); run(null); } else loadSample();
+    const raw = CLOUD.takeOpen(), rec = cleanProfile(raw); // a record opened from the admin page
+    if (!rec) { loadSample(); return; }
+    writeInput(rec); run(null);
+    const b = cleanProfile(raw.hp);
+    if (b) { hpFill(b); setTab('hp'); hpRun(); }
   };
   if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
 })();
