@@ -3725,7 +3725,7 @@ P.LQ = {
   const CLOUD = window.ZiweiCloud;
   let ownNotice = '';
   function renderCloudNote() {
-    const own = false, s = CLOUD.on ? ({ zh: '点击排盘会将姓名、性别、出生日期、时间、地点。', en: 'Creating a chart saves the name, gender, birth date, time, place and chart settings to the backend of site administrator zba.', ar: 'عند إنشاء الخريطة، يُحفظ الاسم والجنس وتاريخ ووقت ومكان الميلاد وإعدادات الخريطة في قاعدة بيانات مدير الموقع. ' }[lang] || '') : '';
+    const own = false, s = CLOUD.on ? ({ zh: '点击排盘立即运行。', en: 'Creating a chart saves the name, gender, birth date, time, place and chart settings.', ar: 'عند إنشاء الخريطة، يُحفظ الاسم والجنس وتاريخ ووقت ومكان الميلاد وإعدادات الخريطة في قاعدة بيانات مدير الموقع. ' }[lang] || '') : '';
     $('cloudNote').textContent = s || '';
 $('cloudNote').hidden = !s;
 $('ownerStop').hidden = !own;
