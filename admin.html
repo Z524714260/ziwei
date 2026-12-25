@@ -41,7 +41,7 @@ ul { list-style:none; margin:0; padding:0; } li { display:flex; flex-wrap:wrap; 
   </form>
   <section id="app" hidden>
     <h1>排盘记录 <span id="total"></span></h1>
-    <p class="msg">在这个浏览器里排的盘会保存到这里，退出登录后停止。访客排盘不保存，访客合盘会保存。</p>
+    <p class="msg">排盘和合盘完成后会提交保存；退出登录不会删除已保存的记录，退出后新排的盘也会提交保存。</p>
     <form class="bar" id="find"><input type="search" id="q" placeholder="搜索姓名或地点" aria-label="搜索姓名或地点"><button>搜索</button><button type="button" id="csv">导出表格</button><button type="button" id="out">退出登录</button></form>
     <p class="msg" id="msg" role="status"></p>
     <div class="card"><ul id="list"></ul><button type="button" class="more" id="more" hidden>再显示一些</button></div>
