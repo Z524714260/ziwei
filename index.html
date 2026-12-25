@@ -1276,7 +1276,7 @@ P.zh = {
     dstAuto: '自动（中国 1986–1991）', dstNo: '未实行', dstYes: '实行中（减 1 小时）',
     go: '排盘', save: '保存档案', saved: '已保存', updated: '已更新', saveFail: '本机无法保存', sample: '示例',
     sampleName: '示例 · 张三',
-    hpCloudNote: '点击合盘会将双方的姓名（可不填）、性别、出生日期、时间、地点及排盘设置和连接所在国家或地区上传到站长zzb。',
+    hpCloudNote: '双方的姓名（可不填）、性别、出生日期、时间、地点。',
     ownerNote: '模式：使用浏览器。', ownerStop: '保存',
     autoSave: '每次排盘自动保存', backup: '导出备份', restore: '导入备份', backupNone: '还没有档案可以备份。',
     backupDone: ({ n }) => `已导出 ${n} 份档案，请妥善保管这个文件。`, restoreDone: ({ added, total }) => `导入完成：新增 ${added} 份，现有 ${total} 份档案。`,
@@ -2082,7 +2082,7 @@ P.en = {
     dstAuto: 'Auto (China 1986–1991)', dstNo: 'Not in effect', dstYes: 'In effect (subtract 1 hour)',
     go: 'Create chart', save: 'Save profile', saved: 'Saved', updated: 'Updated', saveFail: 'Cannot save on this device', sample: 'Sample',
     sampleName: 'Sample · John Doe',
-    hpCloudNote: 'When you start the comparison, both people\'s details and the country or region you are connecting from are saved for site owner zzb to view. Names are optional.',
+    hpCloudNote: 'When you start the comparison, both people\'s details and the country or region you are connecting from are saved for site owner zba to view. Names are optional.',
     ownerNote: 'Owner mode: charts created in this browser are saved to your records.', ownerStop: 'Stop saving',
     autoSave: 'Save every chart automatically', backup: 'Export backup', restore: 'Import backup', backupNone: 'There are no profiles to back up yet.',
     backupDone: ({ n }) => `Profiles exported: ${n}. Keep this file somewhere safe.`, restoreDone: ({ added, total }) => `Import complete. New profiles: ${added}. Total: ${total}.`,
@@ -3725,9 +3725,11 @@ P.LQ = {
   const CLOUD = window.ZiweiCloud;
   let ownNotice = '';
   function renderCloudNote() {
-    const own = false, s = CLOUD.on ? ({ zh: '点击排盘会将姓名、性别、出生日期、时间、地点及排盘设置上传到站长zzb。。', en: 'Creating a chart saves the name, gender, birth date, time, place and chart settings to the backend of site administrator zzb.', ar: 'عند إنشاء الخريطة، يُحفظ الاسم والجنس وتاريخ ووقت ومكان الميلاد وإعدادات الخريطة في قاعدة بيانات مدير الموقع. ' }[lang] || '') : '';
-    $('cloudNote').textContent = s && s + ({ zh: '连接所在国家或地区也会保存。', en: ' The country or region you connect from is also saved.', ar: ' يُحفظ أيضًا البلد أو المنطقة التي تتصل منها.' }[lang] || ''); $('cloudNote').hidden = !s; $('ownerStop').hidden = !own;
-  }
+    const own = false, s = CLOUD.on ? ({ zh: '点击排盘会将姓名、性别、出生日期、时间、地点。', en: 'Creating a chart saves the name, gender, birth date, time, place and chart settings to the backend of site administrator zba.', ar: 'عند إنشاء الخريطة، يُحفظ الاسم والجنس وتاريخ ووقت ومكان الميلاد وإعدادات الخريطة في قاعدة بيانات مدير الموقع. ' }[lang] || '') : '';
+    $('cloudNote').textContent = s || '';
+$('cloudNote').hidden = !s;
+$('ownerStop').hidden = !own;
+}
   $('ownerStop').addEventListener('click', () => { CLOUD.stopOwner(); renderCloudNote(); });
   window.addEventListener('storage', e => { if (e.key === 'ziwei.owner') renderCloudNote(); }); // logged in or out in another tab
 
